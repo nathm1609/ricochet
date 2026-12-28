@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Ricochet</title>
+<!--CSS-->
+<style>
+  :root { color-scheme: light; }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: #f6f8f8; position: relative; }
+  .scene, .eau { position: absolute; inset: 0; }
+  h1 { position: absolute; left: 160px; top: 76px; width: 1600px; font-size: 76px; line-height: 1.1; text-wrap: nowrap; }
+  h1 span { display: inline-block; }
+  .app { position: absolute; left: 160px; top: 212px; width: 1600px; height: 912px; border-radius: 28px 28px 0 0; overflow: hidden; background: #f6f8f8; box-shadow: 0 0 0 2px #dbe3e2, 0 40px 90px #14211f1f; }
+  iframe { border: 0; width: 1100px; height: 597px; transform: scale(1.4546); transform-origin: 0 0; }
+  .eau { background: #0a4243; color: #f1faf9; }
+  .eau svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  .eau h1 { top: 150px; font-size: 116px; line-height: 1.08; text-wrap: wrap; width: 1500px; }
+  .eau h1 .muted { color: #a9cfcc; }
+  .lab { position: absolute; top: 884px; width: 300px; margin-left: -150px; text-align: center; font-size: 30px; color: #a9cfcc; }
+  .lab b { display: block; font-size: 44px; font-weight: 500; color: #f1faf9; letter-spacing: -.02em; }
+  .fin { position: absolute; left: 160px; top: 128px; }
+  .fin .logo { display: flex; align-items: center; gap: 28px; font-size: 168px; line-height: 1; font-weight: 600; letter-spacing: -.045em; }
+  .fin .logo svg { position: static; width: 190px; height: 190px; fill: none; stroke: #83e2d9; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .fin p { margin-top: 28px; font-size: 60px; line-height: 1.15; font-weight: 500; letter-spacing: -.03em; color: #a9cfcc; }
+  .url { position: absolute; left: 160px; bottom: 76px; font-size: 40px; font-weight: 600; color: #f1faf9; }
+</style>
+<div class="scene" id="s2"><h1><span>Colle une liste.</span> <span class="muted">Ricochet en fait des cartes.</span></h1><div class="app"><iframe id="A"></iframe></div></div>
+<div class="scene" id="s3"><h1><span>Réponds de mémoire.</span> <span class="muted">La carte repart plus loin.</span></h1><div class="app"><iframe id="B"></iframe></div></div>
+<div class="scene" id="s4"><h1><span>Reviens quand il le faut.</span> <span class="muted">Pas avant.</span></h1><div class="app"><iframe id="C"></iframe></div></div>
+<div class="eau" id="s1"><svg id="w1"></svg><h1><span>Chaque rappel réussi</span> <span class="muted">rebondit plus loin.</span></h1><div id="labs"></div></div>
+<div class="eau" id="s5"><svg id="w5"></svg><div class="fin"><div class="logo"><svg viewBox="0 0 32 32"><path d="M3 23Q6 14 9 23Q14 8 19 23Q24 2 29 23"/></svg><span>Ricochet</span></div><p>Colle une liste, étudie-la de cinq façons.</p></div><div class="url">ricochet-olive.vercel.app</div></div>
+<script>
+const $ = (s, d = document) => d.querySelector(s), cl = (x) => Math.max(0, Math.min(1, x))
+const out = (x) => 1 - (1 - cl(x)) ** 4, io = (x) => ((x = cl(x)), x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2)
+const up = (el, p, d = 40) => { el.style.opacity = cl(p * 1.6); el.style.transform = `translateY(${(1 - out(p)) * d}px)` }
+
+// ---- La pierre : même tracé que dans l’app, rejoué à chaque image.
+const Y = 800, X = [250, 560, 1010, 1640]
+function lake(svg, t, hits, k) { // hits : instants des quatre impacts
+  let s = `<path d="M0 ${Y}H1920" stroke="#2b6465" stroke-width="2"/>`
+  const from = [-60, 420], segs = X.map((x, i) => i ? { a: X[i - 1], b: x, h: (x - X[i - 1]) * k, t0: hits[i - 1], t1: hits[i] } : { t0: hits[0] - .45, t1: hits[0] })
+  let stone = null
+  segs.forEach((g, i) => {
+    const p = cl((t - g.t0) / (g.t1 - g.t0)); if (p <= 0) return
+    const P = i ? [[g.a, Y], [(g.a + g.b) / 2, Y - 2 * g.h], [g.b, Y]] : [from, [X[0] * .62, 455], [X[0], Y]]
+    const at = (u) => [0, 1].map((c) => (1 - u) ** 2 * P[0][c] + 2 * u * (1 - u) * P[1][c] + u * u * P[2][c])
+    const q = [0, 1].map((c) => P[0][c] + (P[1][c] - P[0][c]) * p), e = at(p)
+    s += `<path d="M${P[0]}Q${q} ${e}" fill="none" stroke="#83e2d9" stroke-width="7" stroke-linecap="round"/>`
+    if (i) s += `<path d="M${P[0]}Q${[q[0], Y + (Y - q[1]) * .26]} ${[e[0], Y + (Y - e[1]) * .26]}" fill="none" stroke="#83e2d9" stroke-width="4" opacity=".22"/>`
+    if (p < 1) stone = e
+  })
+  hits.forEach((h, i) => {
+    const d = t - h; if (d < 0) return
+    for (const lag of [0, .22, .44]) { const r = cl((d - lag) / 1.5); if (d > lag && r < 1) s += `<ellipse cx="${X[i]}" cy="${Y}" rx="${20 + 150 * out(r)}" ry="${4 + 30 * out(r)}" fill="none" stroke="#83e2d9" stroke-width="3" opacity="${(1 - r) * .7}"/>` }
+    s += `<ellipse cx="${X[i]}" cy="${Y}" rx="46" ry="9" fill="none" stroke="#83e2d9" stroke-width="3" opacity="${.5 * cl(d * 2)}"/><ellipse cx="${X[i]}" cy="${Y}" rx="13" ry="8" fill="#83e2d9"/>`
+  })
+  if (stone) s += `<ellipse cx="${stone[0]}" cy="${stone[1]}" rx="19" ry="12" fill="#f1faf9"/>`
+  svg.innerHTML = s
+}
+$('#labs').innerHTML = [['Vue', '1er rappel'], ['En route', '3 jours'], ['Solide', '10 jours'], ['Acquise', '30 jours']].map(([a, b], i) => `<div class="lab" style="left:${X[i]}px"><b>${a}</b>${b}</div>`).join('')
+
+// ---- L’app réelle, pilotée comme par un utilisateur.
+const doc = (id) => $('#' + id).contentDocument
+const type = (d, sel, v) => { const e = $(sel, d), W = d.defaultView; Object.getOwnPropertyDescriptor((e.tagName === 'TEXTAREA' ? W.HTMLTextAreaElement : W.HTMLInputElement).prototype, 'value').set.call(e, v); e.dispatchEvent(new W.Event('input', { bubbles: true })) }
+const press = (d, txt) => [...d.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith(txt)).click()
+const VERBS = ['zijn - être', 'hebben - avoir', 'worden - devenir', 'kunnen - pouvoir', 'moeten - devoir', 'willen - vouloir', 'gaan - aller', 'komen - venir']
+const events = []
+VERBS.forEach((_, i) => events.push([4.5 + i * .3, () => type(doc('A'), '[name=texte]', VERBS.slice(0, i + 1).join('\n')), 'ligne']))
+const answer = () => { const q = $('.q', doc('B')).textContent, c = window.CARDS.find((c) => c.definition === q || c.term === q); return c.definition === q ? c.term : c.definition }
+let word = ''
+const write = (t0, step) => { for (let i = 0; i < 12; i++) events.push([t0 + i * step, () => { if (!i) word = answer(); if (i < word.length) type(doc('B'), '.answer', word.slice(0, i + 1)) }, 'touche']) }
+write(9.3, .1); events.push([10.8, () => press(doc('B'), 'Vérifier'), 'juste'])
+events.push([12, () => press(doc('B'), 'Continuer')]); write(12.12, .045); events.push([12.9, () => press(doc('B'), 'Vérifier'), 'juste'])
+events.sort((a, b) => a[0] - b[0]); window.EVENTS = events.map(([t, , k]) => [t, k])
+
+const seen = new Map()
+let next = 0, last = 0
+async function step(t) {
+  while (next < events.length && events[next][0] <= t + 1e-6) { events[next++][1](); await new Promise((r) => setTimeout(r, 6)) }
+  // Les animations de l’app suivent l’horloge de la vidéo, seulement quand leur scène est visible.
+  for (const [id, a, b] of [['A', 3, 9], ['B', 8, 14.4], ['C', 14.1, 18]]) for (const an of doc(id).getAnimations()) {
+    if (!seen.has(an)) { an.pause(); seen.set(an, 0) } else if (t >= a && t <= b) seen.set(an, seen.get(an) + (t - last) * 1000)
+    an.currentTime = seen.get(an)
+  }
+  last = t; draw(t)
+}
+function draw(t) {
+  const [s1, s2, s3, s4, s5] = [1, 2, 3, 4, 5].map((i) => $('#s' + i))
+  lake($('#w1'), t, [.6, .9, 1.5, 2.4], .5)
+  s1.querySelectorAll('h1 span').forEach((e, i) => up(e, (t + .25 - i * .35) / .6))
+  s1.querySelectorAll('.lab').forEach((e, i) => up(e, (t - [.6, .9, 1.5, 2.4][i]) / .5, 24))
+  s1.style.transform = `translateY(${-1080 * io((t - 3.35) / .7)}px)`; s1.style.visibility = t > 4.1 ? 'hidden' : ''
+  const scene = (el, a, b) => {
+    el.style.visibility = t < a - .3 || t > b + .25 ? 'hidden' : ''
+    const gone = cl((t - b + .05) / .25); el.style.opacity = 1 - gone
+    el.querySelectorAll('h1 span').forEach((e, i) => up(e, (t - a - .05 - i * .4) / .5))
+    const w = $('.app', el), p = out((t - a) / .75); w.style.transform = `translateY(${(1 - p) * 420 - gone * 30}px)`; w.style.opacity = cl((t - a) * 5)
+  }
+  scene(s2, 3.55, 8.4); scene(s3, 8.6, 13.7); scene(s4, 13.9, 18.2)
+  s5.style.visibility = t < 17.2 ? 'hidden' : ''
+  s5.style.transform = `translateY(${1080 * (1 - io((t - 17.3) / .7))}px)`
+  lake($('#w5'), t, [18, 18.3, 18.9, 19.8], .3)
+  up($('.fin .logo'), (t - 17.95) / .6); up($('.fin p'), (t - 18.35) / .6); up($('.url'), (t - 18.8) / .6)
+}
+window.step = step
+</script></html>

@@ -1,0 +1,2 @@
+J’ai fait Ricochet : tu colles une liste, elle devient des cartes, et chaque carte réussie part plus loin avant de revenir.
+Cinq façons d’étudier, sur téléphone et ordinateur : https://ricochet-olive.vercel.app

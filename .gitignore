@@ -1,0 +1,8 @@
+node_modules
+dist
+.env.local
+.vercel
+supabase/.temp
+.env*
+!.env.example
+brag-output/work
