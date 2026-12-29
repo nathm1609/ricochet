@@ -2,6 +2,8 @@
 
 Cartes d'étude : importer une liste, l'étudier de cinq façons, revoir chaque carte au bon moment.
 
+> **Première version (V0).** L’app est fonctionnelle, mais ce n’est qu’un début : elle sera améliorée plus tard.
+
 [![Voir la vidéo de lancement (22 s)](brag-output/brag.jpg)](brag-output/brag.mp4)
 
 [Voir la vidéo](brag-output/brag.mp4) · [Ouvrir l’app](https://ricochet-olive.vercel.app)
